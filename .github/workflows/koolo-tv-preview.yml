@@ -1,0 +1,29 @@
+name: Koolo TV preview
+on:
+  pull_request:
+    paths:
+      - 'webos-tv/**'
+      - '.github/workflows/koolo-tv-preview.yml'
+permissions:
+  contents: read
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test webos-tv/tests/koolo-mic-bridge.test.js
+      - name: Check classic app scripts
+        run: |
+          node --check webos-tv/app/koolo-mic-bridge.js
+          node -e 'const fs=require("fs"),vm=require("vm"); const html=fs.readFileSync("webos-tv/app/index.html","utf8"); for(const script of html.split("<script>").slice(1))new vm.Script(script.split("</script>")[0]);'
+      - run: npm install -g @webos-tools/cli@3.2.6
+      - run: ares-config --profile tv
+      - run: mkdir -p webos-tv/dist && ares-package -o webos-tv/dist webos-tv/app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koolo-tv-preview-ipk
+          path: webos-tv/dist/*.ipk
+          if-no-files-found: error
