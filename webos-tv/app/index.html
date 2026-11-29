@@ -96,6 +96,9 @@
     footer { margin-top: 36px; color: #818a99; font-size: 14px; }
 
     .overlay[hidden] { display: none; }
+    .koolo-overlay { z-index: 35; padding: 0; background: #111827; align-items: stretch; flex-direction: column; justify-content: flex-start; overflow: hidden; }
+    .koolo-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; color: #fff; background: #172236; font-size: 16px; }
+    .koolo-frame { display: block; flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #fff; }
     .overlay { position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: 28px; background: rgba(4, 7, 11, .82); }
     .dialog { width: 96vw; max-width: 720px; max-height: 90vh; overflow: auto; padding: 30px; border: 1px solid #3b4350; border-radius: 20px; background: #1a2029; box-shadow: 0 24px 90px rgba(0, 0, 0, .55); }
     .dialog h2 { margin: 0 0 8px; font-size: 30px; }
@@ -200,6 +203,7 @@
       </div>
       <div class="header-tools">
         <span class="device-label">LG webOS 電視</span>
+        <button class="quiet-button" id="kooloMicButton" type="button">Koolo 手機麥克風</button>
         <button class="quiet-button" id="assistantButton" type="button">AI 助理</button>
         <button class="quiet-button" id="phoneControllerButton" type="button">手機控制</button>
         <button class="quiet-button" id="settingsButton" type="button">設定</button>
@@ -357,11 +361,20 @@
     </div>
   </section>
 
+  <section class="overlay koolo-overlay" id="kooloMicOverlay" hidden>
+    <div class="koolo-bar">
+      <span id="kooloMicStatus" role="status">Koolo 手機麥克風（實驗版）</span>
+      <button class="quiet-button" id="kooloMicClose" type="button">返回網頁中心</button>
+    </div>
+    <iframe id="kooloMicFrame" class="koolo-frame" title="Koolo TV" allow="autoplay" referrerpolicy="no-referrer" src="about:blank"></iframe>
+  </section>
+
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="./webOSTVjs-1.2.13/webOSTV.js"></script>
   <script src="./webOSTVjs-1.2.13/webOSTV-dev.js"></script>
   <script src="./qrcode-generator.js"></script>
+  <script src="./koolo-mic-bridge.js"></script>
   <script>
     (function () {
       'use strict';
@@ -438,6 +451,27 @@
       var tvPairQrCode = document.getElementById('tvPairQrCode');
       var tvPairQrStatus = document.getElementById('tvPairQrStatus');
       var mediaPlayerOverlay = document.getElementById('mediaPlayerOverlay');
+      var kooloMicOverlay = document.getElementById('kooloMicOverlay');
+      var kooloMicFrame = document.getElementById('kooloMicFrame');
+      var kooloMicBridge = window.createKooloMicBridge(kooloMicFrame, sendControllerPacket, function(message){
+        document.getElementById('kooloMicStatus').textContent = message;
+      });
+      function openKooloMic(){
+        if (!controllerSocket || controllerSocket.readyState !== WebSocket.OPEN || !controllerPhoneOnline) {
+          showToast('請先使用手機控制完成配對並連線。'); return;
+        }
+        if (chatBusy || phoneAudioPending || phoneAudioActive || phoneAudioTurnInFlight) {
+          showToast('請先結束原有 AI 助理的語音。'); return;
+        }
+        closeVisibleDialog(false);
+        kooloMicOverlay.hidden = false;
+        if (!kooloMicBridge.open()) { kooloMicOverlay.hidden = true; showToast('無法開啟 Koolo 手機麥克風。'); return; }
+        document.getElementById('kooloMicClose').focus();
+      }
+      function closeKooloMic(){
+        kooloMicBridge.close(); kooloMicOverlay.hidden = true;
+        document.getElementById('kooloMicButton').focus();
+      }
       var mediaPlayerVideo = document.getElementById('mediaPlayerVideo');
       var mediaPlayerTitle = document.getElementById('mediaPlayerTitle');
       var mediaPlayerStatus = document.getElementById('mediaPlayerStatus');
@@ -602,13 +636,15 @@
         socket.onmessage = function (event) {
           if (controllerSocket !== socket) return;
           if (typeof event.data !== 'string') {
-            receivePhoneAudioChunk(event.data, socket);
+            if (kooloMicBridge.isOpen()) kooloMicBridge.frame(event.data);
+            else receivePhoneAudioChunk(event.data, socket);
             return;
           }
           var packet;
           try { packet = JSON.parse(event.data); } catch (error) { return; }
           if (packet.type === 'state') {
             controllerPhoneOnline = !!packet.phoneConnected;
+            if (!controllerPhoneOnline && kooloMicBridge.isOpen()) kooloMicBridge.disconnect();
             updateControllerStatus();
             return;
           }
@@ -645,11 +681,13 @@
             return;
           }
           if (packet.type === 'audio_start') {
-            receiveControllerAudioStart(socket);
+            if (kooloMicBridge.isOpen()) kooloMicBridge.start();
+            else receiveControllerAudioStart(socket);
             return;
           }
           if (packet.type === 'audio_end') {
-            receiveControllerAudioEnd(socket);
+            if (kooloMicBridge.isOpen()) kooloMicBridge.end();
+            else receiveControllerAudioEnd(socket);
           }
         };
         socket.onerror = function () {
@@ -659,6 +697,7 @@
           if (controllerSocket !== socket) return;
           controllerSocket = null;
           controllerPhoneOnline = false;
+          if (kooloMicBridge.isOpen()) kooloMicBridge.disconnect();
           if (phoneAudioPending || phoneAudioActive) failChat('手機音訊連線中斷，請重新連線後再試。');
           updateControllerStatus();
           scheduleControllerReconnect();
@@ -2017,7 +2056,7 @@
       }
 
       function getActiveModal() {
-        return !mediaPlayerOverlay.hidden ? mediaPlayerOverlay : activeDialog;
+        return !kooloMicOverlay.hidden ? kooloMicOverlay : !mediaPlayerOverlay.hidden ? mediaPlayerOverlay : activeDialog;
       }
 
       function getFocusableElements(scope) {
@@ -2046,6 +2085,9 @@
         showDialog(settingsOverlay);
         window.setTimeout(function () { geminiKeyInput.focus(); }, 60);
       });
+      document.getElementById('kooloMicButton').addEventListener('click', openKooloMic);
+      document.getElementById('kooloMicClose').addEventListener('click', closeKooloMic);
+      window.addEventListener('pagehide', function(){if (kooloMicBridge.isOpen()) kooloMicBridge.close();});
       document.getElementById('assistantButton').addEventListener('click', openAssistant);
       document.getElementById('phoneControllerButton').addEventListener('click', openPhoneControllerDialog);
       document.getElementById('closeAssistantButton').addEventListener('click', function () {
@@ -2184,7 +2226,8 @@
         var systemBack = event.key === 'Back' || event.key === 'GoBack' || event.keyCode === 461
           || event.key === 'Backspace' && !editingText;
         if (modal && (event.key === 'Escape' || systemBack)) {
-          if (modal === mediaPlayerOverlay) closeMediaPlayer();
+          if (modal === kooloMicOverlay) closeKooloMic();
+          else if (modal === mediaPlayerOverlay) closeMediaPlayer();
           else closeVisibleDialog(true);
           event.preventDefault();
           return;
