@@ -219,6 +219,7 @@
 
     <div class="section-heading">
       <h2>我的網站</h2>
+      <button class="quiet-button" id="kooloTvButton" type="button">Koolo TV 相容性測試</button>
       <span class="section-note">收藏保存在這台電視</span>
     </div>
     <main class="site-grid" id="siteGrid" aria-label="已收藏網站"></main>
@@ -2247,6 +2248,10 @@
           best.focus();
           event.preventDefault();
         }
+      });
+
+      document.getElementById('kooloTvButton').addEventListener('click', function () {
+        launchUrl('https://koolo.app/tv/');
       });
 
       loadVoiceRecognitionLanguage();
