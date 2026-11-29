@@ -40,7 +40,7 @@ LG TV Companion 由 Android 手機 companion 和 LG webOS 電視 App 組成，�
 - Gimyai 相容代理針對舊版 Chromium 的 CSS 排版問題提供備援，也會移除已知第三方廣告載入器與彈出跳轉。Yahoo 台灣相容代理會展開新版 CSS cascade layers，並補上舊版 Chromium 的 flex/grid 排版備援；這仍是實驗性相容處理，Yahoo 的新 JavaScript 功能可能無法完整運作。其他網站仍直接交由 LG 瀏覽器開啟。
 - 開啟手機控制頁時預設顯示「遙控器」，並用已保存的配對資料自動連線觸控板；首次連線失敗或短暫斷線後會逐步重試。離開分頁或 companion 進入背景時會暫停，回到遙控器分頁時再連線。這不會啟動電視 App。
 - 手機頁面右上角紅色電源鍵會讀取電視電源狀態：電視開機時可關機，待機或無法連線時會送出 Wi-Fi 喚醒封包。第一次關機時，電視可能會要求允許電源控制。底部功能順序為「遙控器、網站／影片、AI 對話」。
-- Android companion 可送出 Wi-Fi Wake-on-LAN 封包。電視需接著電源，並開啟「一般 → Mobile TV On → Turn on via Wi-Fi」。能否喚醒仍取決於電視韌體和路由器設定，目前尚未在目標電視上實測。
+- Android companion 可送出 Wi-Fi Wake-on-LAN 封包。電視需接著電源，並開啟「一般 → Mobile TV On → Turn on via Wi-Fi」。已在目標電視上實測可用；其他電視能否喚醒仍取決於電視韌體和路由器設定。
 - Gemini Live 可用文字或手機麥克風音訊對話，並開啟收藏網站或使用者提供的完整網址。手機也可將 Gemini API 金鑰傳送到電視保存。webOS TV v1.4.12 暫時停用 Google Search grounding。
 - 手機的影片來源偵測頁會在網頁播放器開始播放後，自動列出偵測到的 MP4/HLS 等來源；清單最新來源在最上方，可展開檢視、選取、預覽並投放到電視，也可清空後復原。預覽能讀到時會顯示片長與畫面尺寸；手機解碼失敗不代表電視也一定無法播放，偵測到的來源也不保證可播放。
 - 影片投放適用於網頁可公開取得的 MP4/HLS 等串流。DRM、登入限制、blob URL，或需要特殊 cookie/header 的影片可能無法偵測或播放；這不是手機畫面鏡像。
@@ -89,7 +89,7 @@ Current versions: Android companion `1.4.48` and webOS TV app `1.4.18`. The phon
 
 ### Downloads
 
-- [Android companion APK v1.4.47](releases/LGTVCompanion-Android-v1.4.47.apk) — includes webOS TV app v1.4.18; debug-signed for sideloading and not a Play Store release.
+- [Android companion APK v1.4.48](releases/LGTVCompanion-Android-v1.4.48.apk) — includes webOS TV app v1.4.18; debug-signed for sideloading and not a Play Store release.
 - [LG webOS TV app IPK v1.4.18](releases/com.example.hellotv_1.4.18_all.ipk)
 - [SHA-256 checksums](releases/SHA256SUMS.txt)
 
@@ -113,7 +113,7 @@ TV app installation uses the Developer Mode Key Server to retrieve the SSH key (
 - The Gimyai proxy provides CSS layout fallbacks for older Chromium and removes known third-party ad loaders and popup redirects. The Yahoo Taiwan proxy unwraps modern CSS cascade layers and adds flex/grid layout fallbacks for older Chromium. This compatibility path is experimental; newer Yahoo JavaScript features may still fail. Other websites are opened by the LG browser.
 - The phone control page opens on the **Remote** tab and automatically connects the touchpad using saved pairing details. It retries gradually after an initial failure or brief disconnect, pauses when you leave the tab or the companion goes to the background, and reconnects when you return. This does not launch the TV app.
 - The red power button at the top right reads the TV power state: it turns an active TV off, and sends a Wi-Fi wake packet when the TV is in standby or unreachable. The TV may ask you to allow power control the first time. The bottom tabs are ordered **Remote**, **Websites / Video**, then **AI Chat**.
-- Android companion can send a Wi-Fi Wake-on-LAN packet. The TV must remain connected to power, and **General → Mobile TV On → Turn on via Wi-Fi** must be enabled. Wake support depends on the TV firmware and router configuration and has not been verified on the target TV.
+- Android companion can send a Wi-Fi Wake-on-LAN packet. The TV must remain connected to power, and **General → Mobile TV On → Turn on via Wi-Fi** must be enabled. Wake has been verified on the target TV; wake support on other TVs depends on the TV firmware and router configuration.
 - Gemini Live supports text and phone-microphone audio conversations and can open bookmarked sites or a full URL provided by the user. The phone can also send a Gemini API key to the TV for local storage. Google Search grounding is temporarily disabled in webOS TV v1.4.12.
 - The phone's video-source finder detects MP4/HLS requests after playback starts in the webpage. Its collapsible list shows newest sources first; select and preview a source before sending it to the TV, or clear and undo the list. When available, preview reports duration and frame size. A source found by detection is only a candidate, and failure to decode it on the phone does not prove that the TV cannot play it.
 - Video handoff works with publicly accessible streams such as MP4 and HLS. DRM, login requirements, blob URLs, or streams requiring special cookies or headers may prevent detection or playback. This is not phone screen mirroring.
