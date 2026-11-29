@@ -18,7 +18,7 @@ jobs:
       - name: Check classic app scripts
         run: |
           node --check webos-tv/app/koolo-mic-bridge.js
-          node -e 'const fs=require("fs"),vm=require("vm"); const html=fs.readFileSync("webos-tv/app/index.html","utf8"); for(const m of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g))new vm.Script(m[1]);'
+          node -e 'const fs=require("fs"),vm=require("vm"); const html=fs.readFileSync("webos-tv/app/index.html","utf8"); for(const script of html.split("<script>").slice(1))new vm.Script(script.split("</script>")[0]);'
       - run: npm install -g @webos-tools/cli@3.2.6
       - run: ares-config --profile tv
       - run: mkdir -p webos-tv/dist && ares-package -o webos-tv/dist webos-tv/app
